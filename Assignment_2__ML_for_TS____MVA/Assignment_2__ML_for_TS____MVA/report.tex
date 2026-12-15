@@ -1,0 +1,230 @@
+\documentclass[11pt]{article}
+\usepackage{theme}
+\usepackage{shortcuts}
+% Document parameters
+% Document title
+\title{Assignment 2 (ML for TS) - MVA}
+\author{
+Firstname Lastname \email{youremail1@mail.com} \\ % student 1
+Firstname Lastname \email{youremail2@mail.com} % student 2
+}
+
+\begin{document}
+\maketitle
+
+\section{Introduction}
+
+\paragraph{Objective.} The goal is to better understand the properties of AR and MA processes and do signal denoising with sparse coding.
+
+\paragraph{Warning and advice.} 
+\begin{itemize}
+    \item Use code from the tutorials as well as from other sources. Do not code yourself well-known procedures (e.g., cross-validation or k-means); use an existing implementation. 
+    \item The associated notebook contains some hints and several helper functions.
+    \item Be concise. Answers are not expected to be longer than a few sentences (omitting calculations).
+\end{itemize}
+
+
+
+\paragraph{Instructions.}
+\begin{itemize}
+    \item Fill in your names and emails at the top of the document.
+    \item Hand in your report (one per pair of students) by Sunday 20\textsuperscript{th} December 11:59 PM.
+    \item Rename your report and notebook as follows:\\ \texttt{FirstnameLastname1\_FirstnameLastname1.pdf} and\\ \texttt{FirstnameLastname2\_FirstnameLastname2.ipynb}.\\
+    For instance, \texttt{LaurentOudre\_ValerioGuerrini.pdf}.
+    \item Upload your report (PDF file) and notebook (IPYNB file) using this link: \href{https://forms.gle/J1pdeHspSs9zNfWAA}{https://forms.gle/J1pdeHspSs9zNfWAA}.
+\end{itemize}
+
+
+\section{General questions}
+
+A time series $\{y_t\}_t$ is a single realisation of a random process $\{Y_t\}_t$ defined on the probability space $(\Omega, \mathcal{F}, P)$, i.e. $y_t = Y_t(w)$ for a given $w\in\Omega$.
+In classical statistics, several independent realizations are often needed to obtain a ``good'' estimate (meaning consistent) of the parameters of the process.
+However, thanks to a stationarity hypothesis and a "short-memory" hypothesis, it is still possible to make ``good'' estimates.
+The following question illustrates this fact.
+
+\begin{exercise}
+An estimator $\hat{\theta}_n$ is consistent if it converges in probability when the number $n$ of samples grows to $\infty$ to the true value $\theta\in\mathbb{R}$ of a parameter, i.e. $\hat{\theta}_n \xrightarrow{\mathcal{D}} \theta$.
+
+\begin{itemize}
+    \item Recall the rate of convergence of the sample mean for i.i.d.\ random variables with finite variance.
+    \item Let $\{Y_t\}_{t\geq 1}$ a wide-sense stationary process such that $\sum_k |\gamma (k)| < +\infty$. 
+    Show that the sample mean $\bar{Y}_n = (Y_1+\dots+Y_n)/n$ is consistent and enjoys the same rate of convergence as the i.i.d.\ case. (Hint: bound $\mathbb{E}[(\bar{Y}_n-\mu)^2]$ with the $\gamma (k)$ and recall that convergence in $L_2$ implies convergence in probability.)
+\end{itemize}
+
+\end{exercise}
+
+\begin{solution}  % ANSWER HERE
+
+
+\end{solution}
+
+
+\newpage
+\section{AR and MA processes}
+
+\begin{exercise}[subtitle=Infinite order moving average MA($\infty$)]
+Let $\{Y_t\}_{t\geq 0}$ be a random process defined by
+\begin{equation}\label{eq:ma-inf}
+    Y_t = \varepsilon_t + \psi_1 \varepsilon_{t-1} + \psi_2 \varepsilon_{t-2} + \dots = \sum_{k=0}^{\infty} \psi_k\varepsilon_{t-k}
+\end{equation}
+where $(\psi_k)_{k\geq0} \subset \mathbb{R}$ ($\psi=1$) are square summable, \ie $\sum_k \psi_k^2 < \infty$ and $\{\varepsilon_t\}_t$ is a zero mean white noise of variance $\sigma_\varepsilon^2$.
+(Here, the infinite sum of random variables is the limit in $L_2$ of the partial sums.)
+\begin{itemize}
+    \item Derive $\mathbb{E}(Y_t)$ and $\mathbb{E}(Y_t Y_{t-k})$. Is this process weakly stationary?
+    \item Show that the power spectrum of $\{Y_t\}_{t}$ is $S(f) = \sigma_\varepsilon^2 |\phi(e^{-2\pi\iu f})|^2$ where $\phi(z) = \sum_j \psi_j z^j$. (Assume a sampling frequency of 1 Hz.)
+\end{itemize}
+
+The process $\{Y_t\}_{t}$ is a moving average of infinite order.
+Wold's theorem states that any weakly stationary process can be written as the sum of the deterministic process and a stochastic process which has the form~\eqref{eq:ma-inf}.
+
+\end{exercise}
+
+\begin{solution}
+Comme la série définissant $Y_t$ converge dans $L_2$ et que le bruit blanc $\{\varepsilon_t\}_t$ est centré, on peut passer l'espérance terme à terme :
+\[
+\EE(Y_t) = \sum_{k=0}^{\infty} \psi_k \EE(\varepsilon_{t-k}) = 0.
+\]
+Par continuité du produit scalaire dans $L_2$ et décorrélation du bruit blanc, seuls les termes de même instant de bruit ($m = j + k$) contribuent au produit $Y_t Y_{t-k}$. Pour tout $k \geq 0$,
+\[
+\EE(Y_t Y_{t-k}) = \sigma_\varepsilon^2 \sum_{j=0}^{\infty} \psi_j \psi_{j+k},
+\]
+et par symétrie on obtient la même somme pour $\EE(Y_t Y_{t+k})$. En particulier, $\EE(Y_t^2) = \sigma_\varepsilon^2 \sum_{j=0}^{\infty} \psi_j^2 < \infty$, et l'inégalité de Cauchy-Schwarz assure que chaque covariance est finie. L'espérance étant constante et $\EE(Y_t Y_{t-k})$ ne dépendant que du décalage $k$, le processus $\{Y_t\}_t$ est faiblement stationnaire, d'autocovariance $\gamma(k) = \sigma_\varepsilon^2 \sum_{j=0}^{\infty} \psi_j \psi_{j+|k|}$.
+
+En posant $\psi_m = 0$ pour $m < 0$, on écrit $\gamma(k) = \sigma_\varepsilon^2 \sum_{j \in \ZZ} \psi_j \psi_{j+k}$ pour tout $k \in \ZZ$. Comme $(\psi_j)$ est de carré sommable, la série $\phi(e^{-2\pi\iu f}) = \sum_{j=0}^{\infty} \psi_j e^{-2\pi\iu f j}$ est définie dans $L_2([-1/2, 1/2])$. Avec le changement d'indice $m = j + k$ et puisque les $\psi_j$ sont réels, le spectre de puissance vaut
+\begin{align*}
+S(f)
+&= \sum_{k \in \ZZ} \gamma(k)\, e^{-2\pi\iu f k}
+= \sigma_\varepsilon^2 \sum_{j, m \geq 0} \psi_j \psi_m\, e^{-2\pi\iu f (m - j)} \\
+&= \sigma_\varepsilon^2 \Bigl(\sum_{m=0}^{\infty} \psi_m e^{-2\pi\iu f m}\Bigr) \overline{\Bigl(\sum_{j=0}^{\infty} \psi_j e^{-2\pi\iu f j}\Bigr)}
+= \sigma_\varepsilon^2 \bigl|\phi(e^{-2\pi\iu f})\bigr|^2.
+\end{align*}
+\end{solution}
+
+\newpage
+\begin{exercise}[subtitle=AR(2) process]
+Let $\{Y_t\}_{t\geq 1}$ be an AR(2) process, i.e.
+\begin{equation}
+    Y_t = \phi_1 Y_{t-1} + \phi_2 Y_{t-2} + \varepsilon_t
+\end{equation}
+with $\phi_1, \phi_2\in\mathbb{R}$.
+The associated characteristic polynomial is $\phi(z):=1-\phi_1 z - \phi_2 z^2$.
+Assume that $\phi$ has two distinct roots (possibly complex) $r_1$ and $r_2$ such that $|r_i|>1$.
+Properties on the roots of this polynomial drive the behavior of this process.
+
+
+\begin{itemize}
+    \item Express the autocovariance coefficients $\gamma(\tau)$ using the roots $r_1$ and $r_2$.
+    \item Figure~\ref{fig:q-ar-2-corr} shows the correlograms of two different AR(2) processes. Can you tell which one has complex roots and which one has real roots?
+    \item Express the power spectrum $S(f)$ (assume the sampling frequency is 1 Hz) using $\phi(\cdot)$.
+    \item Choose $\phi_1$ and $\phi_2$ such that the characteristic polynomial has two complex conjugate roots of norm $r=1.05$ and phase $\theta=2\pi/6$. Simulate the process $\{Y_t\}_t$ (with $n=2000$) and display the signal and the periodogram (use a smooth estimator) on Figure~\ref{fig:q-ar-2}. What do you observe?
+\end{itemize}
+
+
+\begin{figure}
+    \centering
+    \begin{minipage}[t]{0.45\textwidth}
+    \centerline{\includegraphics[width=\textwidth]{images/acf1.pdf}}
+    \centerline{Correlogram of the first AR(2)}
+    \end{minipage}
+    \hfill
+    \begin{minipage}[t]{0.45\textwidth}    \centerline{\includegraphics[width=\textwidth]{images/acf2.pdf}}
+    \centerline{Correlogram of the second AR(2)}
+    \end{minipage}
+    \caption{Two AR(2) processes}\label{fig:q-ar-2-corr}
+\end{figure}
+
+
+
+\end{exercise}
+
+\begin{solution}
+Comme $|r_1|, |r_2| > 1$, le polynôme $\phi(z)$ ne s'annule pas sur le disque unité fermé et l'équation admet une solution stationnaire causale $Y_t = \phi(B)^{-1}\varepsilon_t$. Le bruit $\varepsilon_t$ est donc décorrélé du passé, ce qui donne la récurrence de Yule-Walker $\gamma(\tau) = \phi_1 \gamma(\tau - 1) + \phi_2 \gamma(\tau - 2)$ pour $\tau \geq 1$. Ses racines caractéristiques étant $\xi_1 = 1/r_1$ et $\xi_2 = 1/r_2$ (de module strictement inférieur à $1$), la parité de $\gamma$ conduit à
+\[
+\gamma(\tau) = A\, r_1^{-|\tau|} + B\, r_2^{-|\tau|}.
+\]
+Les constantes $A$ et $B$ s'obtiennent à partir des équations de Yule-Walker en $\tau = 0$ et $\tau = 1$ (avec $\phi_1 = \xi_1 + \xi_2$ et $\phi_2 = -\xi_1\xi_2$) :
+\[
+A = \frac{\sigma_\varepsilon^2\, \xi_1}{(\xi_1 - \xi_2)(1 - \xi_1^2)(1 - \xi_1\xi_2)}, \qquad
+B = \frac{\sigma_\varepsilon^2\, \xi_2}{(\xi_2 - \xi_1)(1 - \xi_2^2)(1 - \xi_1\xi_2)}, \qquad \text{où } \xi_i = \frac{1}{r_i}.
+\]
+Lorsque $r_1$ et $r_2$ sont complexes conjuguées, $A$ et $B$ le sont aussi et $\gamma(\tau)$ oscille comme une sinusoïde amortie.
+
+Sur la Figure~\ref{fig:q-ar-2-corr}, on distingue ainsi les deux cas :
+\begin{itemize}
+    \item le premier corrélogramme (à gauche) présente des oscillations amorties d'une pseudo-période d'environ $5$ pas, avec plusieurs décalages consécutifs de même signe~; cela correspond à des racines complexes conjuguées (une racine réelle négative ferait alterner le signe à chaque pas)~;
+    \item le second corrélogramme (à droite) décroît de façon monotone et positive vers $0$ sans osciller~; sa racine dominante est réelle positive et, $\phi$ étant à coefficients réels, les deux racines sont réelles.
+\end{itemize}
+
+Toujours parce que $|r_1|, |r_2| > 1$, le développement de $1/\phi(z)$ en série entière a des coefficients de carré sommable. Le processus s'écrit donc comme un $\mathrm{MA}(\infty)$ de fonction de transfert $1/\phi$, et la Question~2 donne aussitôt
+\[
+S(f) = \frac{\sigma_\varepsilon^2}{\bigl|\phi(e^{-2\pi\iu f})\bigr|^2}.
+\]
+
+Pour obtenir deux racines complexes conjuguées $r e^{\pm\iu\theta}$ avec $r = 1{,}05$ et $\theta = 2\pi/6$, on développe $\phi(z) = (1 - z/(r e^{\iu\theta}))(1 - z/(r e^{-\iu\theta}))$, ce qui donne
+\[
+\phi_1 = \frac{2\cos\theta}{r} = \frac{1}{1{,}05} \approx 0{,}952, \qquad
+\phi_2 = -\frac{1}{r^2} \approx -0{,}907.
+\]
+On simule $n = 2000$ points avec un bruit blanc gaussien de variance $1$, après un régime transitoire de $500$ pas (Figure~\ref{fig:q-ar-2}). Le signal reste centré et présente des oscillations pseudo-périodiques de période proche de $6$ échantillons, dont l'amplitude varie lentement. Sur le périodogramme lissé de Welch (normalisé en spectre bilatéral), un pic très étroit apparaît autour de $f = \theta/(2\pi) = 1/6\text{ Hz}$ et épouse bien la courbe théorique : cette finesse vient de la proximité de $r = 1{,}05$ avec $1$, qui rend $|\phi(e^{-2\pi\iu f})|$ très petit près de cette fréquence.
+
+\begin{figure}[h]
+    \centering
+    \begin{minipage}[t]{0.48\textwidth}
+    \centerline{\includegraphics[width=\textwidth]{ar2_signal.pdf}}
+    \centerline{Signal simulé}
+    \end{minipage}
+    \hfill
+    \begin{minipage}[t]{0.48\textwidth}
+    \centerline{\includegraphics[width=\textwidth]{ar2_periodogram.pdf}}
+    \centerline{Périodogramme lissé (Welch) et $S(f)$}
+    \end{minipage}
+    \caption{Processus AR(2) simulé ($r = 1{,}05$, $\theta = 2\pi/6$, $n = 2000$)}\label{fig:q-ar-2}
+\end{figure}
+
+\end{solution}
+
+\newpage
+\section{Sparse coding}
+
+The modulated discrete cosine transform (MDCT) is a signal transformation often used in sound processing applications (for instance, to encode an MP3 file).
+A MDCT atom $\phi_{L,k}$ is defined for a length 2L and a frequency localisation $k$ ($k=0,\dots,L-1$) by
+\begin{equation}
+\forall u=0,\dots,2L-1,\quad\phi_{L,k}[u]=w_{L}[u]\sqrt{\frac{2}{L}} \cos [ \frac{\pi}{L} \left(u+ \frac{L+1}{2}\right) (k+\frac{1}{2}) ]
+\end{equation}
+where $w_{L}$ is a modulating window given by
+\begin{equation}
+w_L[u] = \sin \left[{\frac {\pi }{2L}}\left(u+{\frac {1}{2}}\right)\right].
+\end{equation}
+
+
+\begin{exercise}[subtitle=Sparse coding with OMP]
+For the signal provided in the notebook, learn a sparse representation with MDCT atoms.
+The dictionary is defined as the concatenation of all shifted MDCDT atoms for scales $L$ in $[32, 64, 128, 256, 512, 1024]$.
+
+\begin{itemize}
+    \item For the sparse coding, implement the Orthogonal Matching Pursuit (OMP). (Use convolutions to compute the correlation coefficients.)
+    \item Display the norm of the successive residuals and the reconstructed signal with 10 atoms.
+\end{itemize}
+
+\end{exercise}
+\begin{solution}
+
+
+\begin{figure}
+    \centering
+    \begin{minipage}[t]{0.45\textwidth}
+    \centerline{\includegraphics[width=\textwidth]{example-image-golden}}
+    \centerline{Norms of the successive residuals}
+    \end{minipage}
+    \hfill
+    \begin{minipage}[t]{0.45\textwidth}    \centerline{\includegraphics[width=\textwidth]{example-image-golden}}
+    \centerline{Reconstruction with 10 atoms}
+    \end{minipage}
+    \caption{Question 4}
+\end{figure}
+
+
+
+\end{solution}
+
+\end{document}
