@@ -6,7 +6,7 @@
 \title{Assignment 2 (ML for TS) - MVA}
 \author{
 Firstname Lastname \email{youremail1@mail.com} \\ % student 1
-Firstname Lastname \email{youremail2@mail.com} % student 2
+Simon Duong \email{simon.duong@ip-paris.fr} % student 2
 }
 
 \begin{document}
@@ -54,7 +54,70 @@ An estimator $\hat{\theta}_n$ is consistent if it converges in probability when 
 \end{exercise}
 
 \begin{solution}  % ANSWER HERE
+\textbf{Premier point.} Soit $\bar{X}_n = n^{-1}\sum_{i=1}^n X_i$ la moyenne empiriques des observations i.i.d. de moyenne $\mu$ et de variance finie $\sigma^2$.
+Pour tout $\varepsilon > 0$ fixé, par l'inégalité de Chebyshev,
+\[
+    \mathbb{P}\bigl(|\bar{X}_n - \mathbb{E}[\bar{X}_n]| > \varepsilon\bigr)
+    \leq \frac{\operatorname{Var}(\bar{X}_n)}{\varepsilon^2}.
+\]
+Par linéarité de l'espérance, $\mathbb{E}[\bar{X}_n] = \mu$, et par indépendance, $\operatorname{Var}(\bar{X}_n) = \sigma^2/n$. Ainsi,
+\[
+    \mathbb{P}\bigl(|\bar{X}_n - \mu| > \varepsilon\bigr)
+    \leq \frac{\sigma^2}{n\varepsilon^2}.
+\]
+En posant $\varepsilon = M/\sqrt{n}$, on obtient
+\[
+    \mathbb{P}\bigl(\sqrt{n}|\bar{X}_n - \mu| > M\bigr)
+    \leq \frac{\sigma^2}{M^2}
+    \xrightarrow[M\to\infty]{} 0
+\]
+Donc le taux de convergence de la moyenne empirique est $1/\sqrt{n}$.
 
+\textbf{Second point.} En développant le carré et en utilisant $\mathbb{E}[\bar{Y}_n] = \mu$, on a
+\begin{align*}
+\mathbb{E}[(\bar{Y}_n-\mu)^2]
+    &= \mathbb{E}[\bar{Y}_n^2]+\mu^2-2\mu\mathbb{E}[\bar{Y}_n] \\
+    &= \frac{1}{n^2}\mathbb{E}\!\left[\left(\sum_{i=1}^n Y_i\right)^2\right]-\mu^2.
+\end{align*}
+Concentrons nous maintenant sur l'espérance de la somme des carrés. En développant le carré, on obtient
+\[
+\mathbb{E}\!\left[\left(\sum_{i=1}^n Y_i\right)^2\right]
+    = \mathbb{E}\!\left[\sum_{i=1}^n Y_i^2
+        + 2\sum_{1\leq i<j\leq n}Y_iY_j\right].
+\]
+Le premier terme est $n(\gamma(0)+\mu^2)$, et le second est
+$2\sum_{1\leq i<j\leq n}(\gamma(j-i)+\mu^2)$.
+Il y a $n(n-1)/2$ paires vérifiant $i<j$, donc les termes en $\mu^2$ s'annulent. Ainsi,
+\[
+\mathbb{E}[(\bar{Y}_n-\mu)^2]
+    = \frac{\gamma(0)}{n}
+      + \frac{2}{n^2}\sum_{1\leq i<j\leq n}\gamma(j-i).
+\]
+Concentrons nous sur la somme. On a
+\begin{align*}
+\sum_{1\leq i<j\leq n}\gamma(j-i)
+    &= \sum_{i=1}^{n-1}\sum_{j=i+1}^n \gamma(j-i) \\
+    &= \sum_{i=1}^{n-1}\sum_{k=1}^{n-i}\gamma(k) \\
+    &\leq \sum_{i=1}^{n-1}\sum_{k=1}^{n-i}|\gamma(k)| \\
+    &\leq \sum_{i=1}^{n-1}\sum_{k=0}^{\infty}|\gamma(k)| \\
+    &\leq n\sum_{k=0}^{\infty}|\gamma(k)|.
+\end{align*}
+La série $\sum_{k=0}^{\infty}|\gamma(k)|$ est finie par hypothèse. En substituant la borne supérieure, on obtient
+\[
+\mathbb{E}[(\bar{Y}_n-\mu)^2]
+    \leq \frac{\gamma(0)}{n}
+      + \frac{2}{n}\sum_{k=0}^{\infty}|\gamma(k)|.
+\]
+L'erreur quadratique moyenne converge donc vers zéro au taux $1/n$.
+On a donc la convergence dans $L^2$, qui implique la convergence en probabilité et donc la consistence de l'estimateur.
+Pour tout $\varepsilon>0$ fixé, l'inégalité de Chebyshev donne
+\[
+    \mathbb{P}(|\bar{Y}_n-\mu|>\varepsilon)
+    \leq \frac{\operatorname{Var}(\bar{Y}_n)}{\varepsilon^2}
+    = \frac{\mathbb{E}[|\bar{Y}_n-\mu|^2]}{\varepsilon^2}
+    \leq \frac{\gamma(0)+2\sum_{k=0}^{\infty}|\gamma(k)|}{n\varepsilon^2}.
+\]
+Par le même raisonnement que dans le premier point, en posant $\varepsilon = M/\sqrt{n}$, on trouve que le taux de convergence est aussi $1/\sqrt{n}$.
 
 \end{solution}
 
@@ -213,11 +276,11 @@ The dictionary is defined as the concatenation of all shifted MDCDT atoms for sc
 \begin{figure}
     \centering
     \begin{minipage}[t]{0.45\textwidth}
-    \centerline{\includegraphics[width=\textwidth]{example-image-golden}}
+    \centerline{\includegraphics[width=\textwidth]{images/omp_residuals.pdf}}
     \centerline{Norms of the successive residuals}
     \end{minipage}
     \hfill
-    \begin{minipage}[t]{0.45\textwidth}    \centerline{\includegraphics[width=\textwidth]{example-image-golden}}
+    \begin{minipage}[t]{0.45\textwidth}    \centerline{\includegraphics[width=\textwidth]{images/omp_reconstruction.pdf}}
     \centerline{Reconstruction with 10 atoms}
     \end{minipage}
     \caption{Question 4}
