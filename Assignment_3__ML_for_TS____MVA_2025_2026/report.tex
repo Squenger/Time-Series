@@ -59,7 +59,9 @@ Describe in 5 to 10 lines your methodology and the calibration procedure (give t
 
 \end{exercise}
 \begin{solution}
+On calcule la STFT du signal (fenêtre de $512$ échantillons, recouvrement de $256$, $n_{\mathrm{fft}} = 2048$) et on ne conserve que les modules aux $8$ fréquences DTMF ($\{697, 770, 852, 941\}\text{ Hz}$ et $\{1209, 1336, 1477, 1633\}\text{ Hz}$). Cette projection élimine le bruit hors bande et la distorsion, et donne une série constante par morceaux dans $\RR^8$.
 
+On segmente ensuite cette série avec PELT (\texttt{ruptures}, coût $L_2$, saut unitaire, taille minimale de $3$ trames) pour isoler symboles et silences. Chaque segment est classé comme silence si l'amplitude moyenne maximale du groupe bas ou du groupe haut reste sous un seuil $\tau$, et sinon décodé par la paire d'indices réalisant les maxima dans la table DTMF (les segments consécutifs de même symbole sans silence intermédiaire sont fusionnés). Les hyperparamètres sont calibrés sur grille sur les $80$ premiers signaux ($\mathrm{pen} \in \{0{,}2;\, 0{,}3;\, 0{,}5;\, 0{,}8\}$, $\tau \in \{0{,}15;\, 0{,}2;\, 0{,}25;\, 0{,}3\}$) puis validés sur les $20$ derniers : le couple $(\mathrm{pen} = 0{,}2,\; \tau = 0{,}25)$ obtient $100\%$ de séquences exactes en entraînement et en validation.
 \end{solution}
 
 \begin{exercise}
@@ -68,8 +70,8 @@ What are the two symbolic sequences encoded in the test set?
 
 \begin{solution}
     \begin{itemize}
-        \item Sequence 1:
-        \item Sequence 2:
+        \item Sequence 1: \texttt{7 2 1 C 9 9}
+        \item Sequence 2: \texttt{1 \# 2 \#}
     \end{itemize}
 \end{solution}
 
